@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contextforge-gateway
+  namespace: contextforge
+  labels:
+    app: contextforge-gateway
+    component: api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: contextforge-gateway
+  template:
+    metadata:
+      labels:
+        app: contextforge-gateway
+        component: api
+    spec:
+      containers:
+      - name: gateway
+        image: contextforge-gateway:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 4444
+          name: http
+          protocol: TCP
+        env:
+        - name: MCPGATEWAY_UI_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: contextforge-config
+              key: MCPGATEWAY_UI_ENABLED
+        - name: MCPGATEWAY_ADMIN_API_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: contextforge-config
+              key: MCPGATEWAY_ADMIN_API_ENABLED
+        - name: PLATFORM_ADMIN_EMAIL
+          valueFrom:
+            configMapKeyRef:
+              name: contextforge-config
+              key: PLATFORM_ADMIN_EMAIL
+        - name: PLATFORM_ADMIN_FULL_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: contextforge-config
+              key: PLATFORM_ADMIN_FULL_NAME
+        - name: GATEWAY_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: contextforge-config
+              key: GATEWAY_HOST
+        - name: GATEWAY_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: contextforge-config
+              key: GATEWAY_PORT
+        - name: PLATFORM_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: contextforge-secrets
+              key: PLATFORM_ADMIN_PASSWORD
+        - name: BASIC_AUTH_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: contextforge-secrets
+              key: BASIC_AUTH_PASSWORD
+        - name: JWT_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: contextforge-secrets
+              key: JWT_SECRET_KEY
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /version
+            port: 4444
+          initialDelaySeconds: 40
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /version
+            port: 4444
+          initialDelaySeconds: 20
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contextforge-gateway-service
+  namespace: contextforge
+  labels:
+    app: contextforge-gateway
+spec:
+  type: LoadBalancer
+  selector:
+    app: contextforge-gateway
+  ports:
+  - port: 80
+    targetPort: 4444
+    protocol: TCP
+    name: http
+  - port: 443
+    targetPort: 4444
+    protocol: TCP
+    name: https
+  sessionAffinity: ClientIP
+
+# Made with Bob

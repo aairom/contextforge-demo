@@ -1,0 +1,27 @@
+# Dockerfile for MCP Time Server
+FROM python:3.13-slim
+
+# Set working directory
+WORKDIR /app
+
+# Copy server files
+COPY mcp-server/requirements.txt .
+COPY mcp-server/server.py .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Expose server port
+EXPOSE 8003
+
+# Health check (check if process is running)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD pgrep -f "python.*server.py" || exit 1
+
+# Run server via mcpgateway.translate to expose via SSE
+CMD ["python", "-m", "mcpgateway.translate", \
+     "--stdio", "python server.py", \
+     "--expose-sse", \
+     "--expose-streamable-http", \
+     "--port", "8003"]

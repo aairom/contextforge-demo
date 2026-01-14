@@ -1,0 +1,9 @@
+# ContextForge MCP Gateway
+mcp-contextforge-gateway>=1.0.0
+
+# MCP Server dependencies
+mcp>=1.0.0
+pytz>=2024.1
+
+# Client dependencies
+requests>=2.31.0

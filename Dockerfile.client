@@ -1,0 +1,20 @@
+# Dockerfile for Client Demo Application
+FROM python:3.13-slim
+
+# Set working directory
+WORKDIR /app
+
+# Copy client files
+COPY client/requirements.txt .
+COPY client/client.py .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Set environment variables
+ENV GATEWAY_URL=http://gateway:4444 \
+    CLIENT_MODE=demo
+
+# Run client
+CMD ["python", "client.py"]
